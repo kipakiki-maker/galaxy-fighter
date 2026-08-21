@@ -8,6 +8,7 @@ const screens = {
 };
 
 let currentGame = null;
+let selectedSymbol = null;
 
 function showScreen(name) {
   Object.values(screens).forEach((el) => el.classList.add("hidden"));
@@ -31,14 +32,6 @@ async function api(path, options) {
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || "요청 실패");
   return data;
-}
-
-async function loadStocks() {
-  const stocks = await api("/api/stocks");
-  const select = document.getElementById("stock-select");
-  select.innerHTML = stocks
-    .map((s) => `<option value="${s.symbol}">${s.name} (${s.symbol})</option>`)
-    .join("");
 }
 
 function drawChart(priceHistory) {
@@ -82,23 +75,51 @@ function drawChart(priceHistory) {
   ctx.fillText(min.toLocaleString("ko-KR"), 4, h - 6);
 }
 
+function renderStockList(game) {
+  const list = document.getElementById("stock-list");
+  list.innerHTML = game.stocks
+    .map(
+      (s) => `
+      <div class="stock-card ${s.symbol === selectedSymbol ? "active" : ""}" data-symbol="${s.symbol}">
+        <div class="name">${s.name}</div>
+        <div class="price">${formatKRW(s.currentPrice)}</div>
+        ${s.shares > 0 ? `<div class="shares">${s.shares}주 보유</div>` : ""}
+      </div>`
+    )
+    .join("");
+
+  list.querySelectorAll(".stock-card").forEach((el) => {
+    el.addEventListener("click", () => {
+      selectedSymbol = el.dataset.symbol;
+      renderGame(currentGame);
+    });
+  });
+}
+
 function renderGame(game) {
   currentGame = game;
+  if (!selectedSymbol || !game.stocks.find((s) => s.symbol === selectedSymbol)) {
+    selectedSymbol = game.stocks[0].symbol;
+  }
   showScreen("game");
 
   document.getElementById("day-progress").textContent =
-    `${game.stock.name} (${game.stock.symbol}) · ${game.dayNumber}/${game.totalDays}일 · ${game.currentDate}`;
+    `${game.dayNumber}/${game.totalDays}일 · ${game.currentDate}`;
 
-  drawChart(game.priceHistory);
-
-  document.getElementById("stat-price").textContent = formatKRW(game.currentPrice);
   document.getElementById("stat-portfolio").textContent = formatKRW(game.portfolioValue);
   document.getElementById("stat-cash").textContent = formatKRW(game.cash);
-  document.getElementById("stat-shares").textContent = `${game.shares}주`;
 
   const returnEl = document.getElementById("stat-return");
   returnEl.textContent = formatPct(game.returnPct);
   returnEl.className = "value " + (game.returnPct >= 0 ? "pos" : "neg");
+
+  renderStockList(game);
+
+  const selected = game.stocks.find((s) => s.symbol === selectedSymbol);
+  document.getElementById("selected-stock-label").textContent = `${selected.name} 현재가`;
+  document.getElementById("stat-price").textContent = formatKRW(selected.currentPrice);
+  document.getElementById("stat-shares").textContent = `${selected.shares}주`;
+  drawChart(selected.priceHistory);
 
   document.getElementById("trade-error").classList.add("hidden");
 
@@ -110,9 +131,9 @@ function renderGame(game) {
 function renderResult(game) {
   showScreen("result");
   document.getElementById("result-summary").innerHTML = `
-    <strong>${game.playerName}</strong>님, ${game.stock.name} 투자 결과<br/>
+    <strong>${game.playerName}</strong>님의 투자 결과<br/>
     최종 평가금액: <strong>${formatKRW(game.portfolioValue)}</strong><br/>
-    수익률: <strong class="${game.returnPct >= 0 ? "pos" : "neg"}" style="color:${game.returnPct >= 0 ? "#ff5b5b" : "#4d8dff"}">${formatPct(game.returnPct)}</strong>
+    수익률: <strong style="color:${game.returnPct >= 0 ? "#ff5b5b" : "#4d8dff"}">${formatPct(game.returnPct)}</strong>
   `;
 }
 
@@ -125,7 +146,6 @@ async function loadLeaderboard() {
       <tr>
         <td>${i + 1}</td>
         <td>${r.playerName}</td>
-        <td>${r.stockSymbol}</td>
         <td class="${r.returnPct >= 0 ? "pos" : "neg"}">${formatPct(r.returnPct)}</td>
         <td>${formatKRW(r.finalValue)}</td>
       </tr>`
@@ -138,16 +158,16 @@ document.getElementById("btn-start").addEventListener("click", async () => {
   const errEl = document.getElementById("start-error");
   errEl.classList.add("hidden");
   const playerName = document.getElementById("player-name").value.trim();
-  const symbol = document.getElementById("stock-select").value;
   if (!playerName) {
     errEl.textContent = "닉네임을 입력해주세요.";
     errEl.classList.remove("hidden");
     return;
   }
   try {
+    selectedSymbol = null;
     const game = await api("/api/games", {
       method: "POST",
-      body: JSON.stringify({ playerName, symbol }),
+      body: JSON.stringify({ playerName }),
     });
     renderGame(game);
   } catch (err) {
@@ -163,7 +183,7 @@ async function trade(action) {
   try {
     const game = await api(`/api/games/${currentGame.id}/trade`, {
       method: "POST",
-      body: JSON.stringify({ action, quantity }),
+      body: JSON.stringify({ symbol: selectedSymbol, action, quantity }),
     });
     renderGame(game);
   } catch (err) {
@@ -186,15 +206,10 @@ document.getElementById("btn-cash-out").addEventListener("click", async () => {
 });
 
 document.getElementById("btn-play-again").addEventListener("click", () => {
+  selectedSymbol = null;
   showScreen("start");
 });
 
 document.getElementById("btn-show-leaderboard").addEventListener("click", loadLeaderboard);
 document.getElementById("btn-show-leaderboard-from-start").addEventListener("click", loadLeaderboard);
 document.getElementById("btn-back-to-start").addEventListener("click", () => showScreen("start"));
-
-loadStocks().catch((err) => {
-  const errEl = document.getElementById("start-error");
-  errEl.textContent = `백엔드 연결 실패: ${err.message} (API_BASE: ${API_BASE})`;
-  errEl.classList.remove("hidden");
-});

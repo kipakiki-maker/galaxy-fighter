@@ -16,9 +16,6 @@
       <label for="player-name">닉네임</label>
       <input type="text" id="player-name" placeholder="닉네임을 입력하세요" maxlength="20" />
 
-      <label for="stock-select">종목 선택</label>
-      <select id="stock-select"></select>
-
       <div id="start-error" class="error hidden"></div>
       <button class="btn-primary" id="btn-start">게임 시작</button>
       <button class="link-btn" id="btn-show-leaderboard-from-start" style="margin-top:12px;">리더보드 보기</button>
@@ -27,17 +24,22 @@
     <!-- 게임 화면 -->
     <section id="screen-game" class="panel hidden">
       <div class="day-progress" id="day-progress"></div>
-      <canvas id="chart" width="640" height="220"></canvas>
 
       <div class="stat-grid">
-        <div class="stat"><div class="label">현재가</div><div class="value" id="stat-price">-</div></div>
         <div class="stat"><div class="label">평가금액</div><div class="value" id="stat-portfolio">-</div></div>
         <div class="stat"><div class="label">현금</div><div class="value" id="stat-cash">-</div></div>
-        <div class="stat"><div class="label">보유 주식</div><div class="value" id="stat-shares">-</div></div>
       </div>
       <div class="stat" style="margin-bottom:16px;">
         <div class="label">수익률</div>
         <div class="value" id="stat-return">-</div>
+      </div>
+
+      <div id="stock-list" class="stock-list"></div>
+
+      <canvas id="chart" width="640" height="220"></canvas>
+      <div class="stat-grid" style="margin-bottom:16px;">
+        <div class="stat"><div class="label" id="selected-stock-label">현재가</div><div class="value" id="stat-price">-</div></div>
+        <div class="stat"><div class="label">보유 수량</div><div class="value" id="stat-shares">-</div></div>
       </div>
 
       <div id="trade-error" class="error hidden"></div>
@@ -70,7 +72,7 @@
       <h2>🏆 리더보드 (수익률 순)</h2>
       <table>
         <thead>
-          <tr><th>#</th><th>닉네임</th><th>종목</th><th>수익률</th><th>평가금액</th></tr>
+          <tr><th>#</th><th>닉네임</th><th>수익률</th><th>평가금액</th></tr>
         </thead>
         <tbody id="leaderboard-body"></tbody>
       </table>
