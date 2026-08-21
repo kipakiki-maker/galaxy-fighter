@@ -82,10 +82,14 @@ async function seedSymbol({ symbol, name, stooq, seed }) {
   const insertPrice = db.prepare(
     "INSERT INTO prices (stock_id, date, close) VALUES (?, ?, ?)"
   );
-  const insertMany = db.transaction((rows) => {
-    for (const p of rows) insertPrice.run(stockId, p.date, p.close);
-  });
-  insertMany(prices);
+  db.exec("BEGIN");
+  try {
+    for (const p of prices) insertPrice.run(stockId, p.date, p.close);
+    db.exec("COMMIT");
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
+  }
 
   console.log(`✔ ${symbol} (${name}): ${prices.length}일 데이터 저장 [${source}]`);
 }
