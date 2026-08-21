@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>주식 투자 게임</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <h1>📈 주식 투자 게임</h1>
+    <p class="subtitle">과거 주가 데이터로 가상 투자를 체험해보세요. 시세와 잔고는 서버에서 계산됩니다.</p>
+
+    <!-- 시작 화면 -->
+    <section id="screen-start" class="panel">
+      <label for="player-name">닉네임</label>
+      <input type="text" id="player-name" placeholder="닉네임을 입력하세요" maxlength="20" />
+
+      <div id="start-error" class="error hidden"></div>
+      <button class="btn-primary" id="btn-start">게임 시작</button>
+      <button class="link-btn" id="btn-show-leaderboard-from-start" style="margin-top:12px;">리더보드 보기</button>
+    </section>
+
+    <!-- 게임 화면 -->
+    <section id="screen-game" class="panel hidden">
+      <div class="day-progress" id="day-progress"></div>
+
+      <div class="stat-grid">
+        <div class="stat"><div class="label">평가금액</div><div class="value" id="stat-portfolio">-</div></div>
+        <div class="stat"><div class="label">현금</div><div class="value" id="stat-cash">-</div></div>
+      </div>
+      <div class="stat" style="margin-bottom:16px;">
+        <div class="label">수익률</div>
+        <div class="value" id="stat-return">-</div>
+      </div>
+
+      <div id="stock-list" class="stock-list"></div>
+
+      <canvas id="chart" width="640" height="220"></canvas>
+      <div class="stat-grid" style="margin-bottom:16px;">
+        <div class="stat"><div class="label" id="selected-stock-label">현재가</div><div class="value" id="stat-price">-</div></div>
+        <div class="stat"><div class="label">보유 수량</div><div class="value" id="stat-shares">-</div></div>
+      </div>
+
+      <div id="trade-error" class="error hidden"></div>
+      <div class="qty-row">
+        <div>
+          <label for="qty">수량</label>
+          <input type="number" id="qty" min="1" step="1" value="1" />
+        </div>
+      </div>
+      <div class="btn-row" style="margin-bottom:14px;">
+        <button class="btn-buy" id="btn-buy">매수</button>
+        <button class="btn-sell" id="btn-sell">매도</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn-secondary" id="btn-next-day">다음 날 ▶</button>
+        <button class="btn-secondary" id="btn-cash-out">지금 종료하기</button>
+      </div>
+    </section>
+
+    <!-- 결과 화면 -->
+    <section id="screen-result" class="panel hidden">
+      <h2>게임 종료</h2>
+      <p id="result-summary"></p>
+      <button class="btn-primary" id="btn-play-again">다시 하기</button>
+      <button class="btn-secondary" id="btn-show-leaderboard" style="margin-top:10px;">리더보드 보기</button>
+    </section>
+
+    <!-- 리더보드 -->
+    <section id="screen-leaderboard" class="panel hidden">
+      <h2>🏆 리더보드 (수익률 순)</h2>
+      <table>
+        <thead>
+          <tr><th>#</th><th>닉네임</th><th>수익률</th><th>평가금액</th></tr>
+        </thead>
+        <tbody id="leaderboard-body"></tbody>
+      </table>
+      <button class="btn-secondary" id="btn-back-to-start" style="margin-top:16px;">처음으로</button>
+    </section>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
